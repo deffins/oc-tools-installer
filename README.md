@@ -60,6 +60,11 @@ notepad install.ps1
 
 View the source on GitHub: https://github.com/deffins/oc-tools-installer
 
+## Changelog
+
+- Full changelog: `CHANGELOG.md`
+- 2026-02-28 update article: `updates/2026-02-28-menu-and-status-scan.html`
+
 ### Local Testing
 
 ```powershell

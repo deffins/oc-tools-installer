@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="lv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OC Tools Installer - Izmaiņas 2026-02-28</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(140deg, #10203a 0%, #214b8b 100%);
+            color: #eaf3ff;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 860px;
+            margin: 0 auto;
+            padding: 36px 20px 60px;
+        }
+
+        .panel {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 18px;
+        }
+
+        h1, h2 {
+            margin-top: 0;
+            color: #7cc3ff;
+        }
+
+        ul {
+            padding-left: 20px;
+        }
+
+        a {
+            color: #9ed2ff;
+        }
+
+        .meta {
+            opacity: 0.85;
+            font-size: 0.95rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="panel">
+            <h1>Kas izmainīts 2026-02-28</h1>
+            <p class="meta">Šis raksts apkopo šodienas izmaiņas OC Tools Installer skriptā un skaidro, kā tās ietekmē lietotāju pieredzi.</p>
+        </div>
+
+        <div class="panel">
+            <h2>Galvenie uzlabojumi</h2>
+            <ul>
+                <li>Pārbūvēta interaktīvās izvēlnes loģika un stāvokļu pārvaldība, lai izvēle būtu stabilāka un saprotamāka.</li>
+                <li>Labota galvenās izvēlnes izejas darbība: izvēloties Exit, skripts korekti iziet no ārējā cikla.</li>
+                <li>Mainīti noklusējumi: startā rīki vairs nav automātiski iezīmēti.</li>
+                <li>Pievienota statusa skenēšanas animācija un paskaidrojumi par pauzēm, kad notiek Chocolatey datu nolasīšana.</li>
+                <li>Paātrināta statusa atjaunošana: viena cache vaicājuma pieeja vienam refresh ciklam.</li>
+            </ul>
+        </div>
+
+        <div class="panel">
+            <h2>Kāpēc tas ir svarīgi</h2>
+            <ul>
+                <li>Mazāk neskaidrību starta brīdī, jo lietotājs skaidri redz, kas tieši ir izvēlēts instalācijai.</li>
+                <li>Ātrāka un paredzamāka izvēlnes darbība, īpaši uz sistēmām ar lielāku pakotņu skaitu.</li>
+                <li>Labāka UX pie ilgākām pārbaudēm: animācija un teksts norāda, ka skripts strādā, nevis ir iestrēdzis.</li>
+            </ul>
+        </div>
+
+        <div class="panel">
+            <h2>Tehniskais ieraksts</h2>
+            <p>Šodienas commit saraksts:</p>
+            <ul>
+                <li><code>68abc34</code> Revamp installer menu, state tracking, remove + update-all flows</li>
+                <li><code>82b9f40</code> Fix main menu exit option to break outer loop</li>
+                <li><code>c9a37ca</code> Set installer defaults to unselected for all tools</li>
+                <li><code>7e0267e</code> Add progress animation and explanations for status-scan pauses</li>
+                <li><code>c26e8f6</code> Retry deploy after transient FTP action failure</li>
+                <li><code>f9d8d94</code> Speed up status scan using one Chocolatey cache query per refresh</li>
+            </ul>
+            <p>
+                Pilns izmaiņu saraksts: <a href="https://github.com/deffins/oc-tools-installer/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">CHANGELOG.md</a>
+            </p>
+            <p>
+                Projekta kods: <a href="https://github.com/deffins/oc-tools-installer" target="_blank" rel="noopener noreferrer">GitHub repozitorijs</a>
+            </p>
+        </div>
+    </div>
+</body>
+</html>

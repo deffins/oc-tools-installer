@@ -150,6 +150,36 @@
             text-align: center;
         }
 
+        .update-links {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .update-link {
+            display: block;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            padding: 14px;
+            color: #d7ecff;
+            text-decoration: none;
+            transition: transform 0.15s ease, background 0.15s ease;
+        }
+
+        .update-link:hover {
+            background: rgba(255, 255, 255, 0.12);
+            transform: translateY(-1px);
+        }
+
+        .update-meta {
+            display: block;
+            margin-top: 4px;
+            font-size: 0.85em;
+            opacity: 0.8;
+        }
+
         .feature-icon {
             font-size: 2em;
             margin-bottom: 10px;
@@ -306,6 +336,21 @@
                     📖 Skatīt pilnu kodu GitHub →
                 </a>
             </p>
+        </div>
+
+        <div class="install-box">
+            <h2>Jaunumi un Changelog</h2>
+            <p>Šodienas (`2026-02-28`) izmaiņām ir pieejams detalizēts apraksts.</p>
+            <div class="update-links">
+                <a class="update-link" href="https://fons.lv/oc-tools/updates/2026-02-28-menu-and-status-scan.html" target="_blank" rel="noopener noreferrer">
+                    📝 Raksts: kas tieši izmainīts
+                    <span class="update-meta">Izvēlnes pārbūve, status scan uzlabojumi un UX labojumi</span>
+                </a>
+                <a class="update-link" href="https://github.com/deffins/oc-tools-installer/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">
+                    📚 Pilns changelog
+                    <span class="update-meta">Visu izmaiņu hronoloģija ar commitu sarakstu</span>
+                </a>
+            </div>
         </div>
 
         <footer>
