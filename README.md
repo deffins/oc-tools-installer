@@ -12,11 +12,21 @@ irm fons.lv/oc-tools/install.ps1 | iex
 
 ## What It Does
 
-This script provides an interactive menu to install the following tools via Chocolatey:
+This script provides an interactive menu to install, update, or remove 11 tools:
 
-- **HWiNFO** - Hardware monitoring and diagnostics
-- **Prime95** - CPU stress testing
-- **OCCT** - CPU/GPU/RAM stability testing
+- **HWiNFO, CPU-Z, GPU-Z, AIDA64 Extreme** - Monitoring and diagnostics
+- **Prime95, OCCT, FurMark** - Stress testing
+- **Cinebench, Cinebench R23** - Rendering benchmarks
+- **TestMem5** - RAM stability testing
+- **CrystalDiskMark** - Storage benchmarks
+
+Chocolatey-managed tools use the latest stable package available from the configured
+Chocolatey sources, without version pins. Selecting Install also upgrades an existing
+package. Main menu option **3** updates all detected installed tools.
+Cinebench R23 and TestMem5 use fixed official downloads; updating them reinstalls
+the script-supported version. Package availability may lag behind vendor releases.
+
+See [verified versions and sources](docs/version-sources.md) (2026-10-17).
 
 ## Features
 
@@ -51,9 +61,9 @@ notepad install.ps1
 
 1. Right-click PowerShell and select "Run as Administrator"
 2. Paste the install command
-3. Use arrow keys to navigate the menu
-4. Press SPACE or ENTER to toggle tool selection
-5. Navigate to "START INSTALLATION" and press ENTER
+3. Choose Install tools, then use arrow keys to navigate the tool list
+4. Press SPACE to toggle tool selection
+5. Press ENTER to start installation
 6. Wait for installation to complete
 
 ## Development

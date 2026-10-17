@@ -6,7 +6,7 @@
 # - Detect previous runs on this computer via state file
 
 $ErrorActionPreference = 'Stop'
-$scriptVersion = '2.0.0'
+$scriptVersion = '2.1.0'
 
 # Check if running as Administrator
 if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole] 'Administrator')) {
@@ -22,21 +22,21 @@ $stateFile = Join-Path $stateDir 'state.json'
 
 # Package definitions
 $packages = @(
-    @{ Name='hwinfo'; DisplayName='HWiNFO'; Description='Hardware monitoring & diagnostics'; DefaultInstall=$false; CustomInstall=$false },
+    @{ Name='hwinfo.install'; DisplayName='HWiNFO'; Description='Hardware monitoring & diagnostics'; DefaultInstall=$false; CustomInstall=$false },
     @{ Name='cpu-z.portable'; DisplayName='CPU-Z'; Description='CPU information & monitoring'; DefaultInstall=$false; CustomInstall=$false },
     @{ Name='gpu-z'; DisplayName='GPU-Z'; Description='Graphics card information'; DefaultInstall=$false; CustomInstall=$false },
     @{ Name='aida64-extreme'; DisplayName='AIDA64 Extreme'; Description='System info & benchmarks (30-day trial)'; DefaultInstall=$false; CustomInstall=$false },
     @{ Name='prime95'; DisplayName='Prime95'; Description='CPU stress testing'; DefaultInstall=$false; CustomInstall=$false },
     @{ Name='occt'; DisplayName='OCCT'; Description='CPU/GPU/RAM stability testing'; DefaultInstall=$false; CustomInstall=$false },
     @{ Name='furmark'; DisplayName='FurMark'; Description='GPU stress test & burn-in'; DefaultInstall=$false; CustomInstall=$false },
-    @{ Name='cinebench'; DisplayName='Cinebench 2024'; Description='CPU rendering benchmark'; DefaultInstall=$false; CustomInstall=$false },
+    @{ Name='cinebench'; DisplayName='Cinebench'; Description='CPU/GPU rendering benchmark (latest Chocolatey release)'; DefaultInstall=$false; CustomInstall=$false },
     @{ Name='cinebench-r23'; DisplayName='Cinebench R23'; Description='CPU rendering benchmark (custom install)'; DefaultInstall=$false; CustomInstall=$true },
     @{ Name='testmem5'; DisplayName='TestMem5'; Description='RAM stability testing (custom install)'; DefaultInstall=$false; CustomInstall=$true },
     @{ Name='crystaldiskmark.portable'; DisplayName='CrystalDiskMark'; Description='SSD/HDD benchmark tool'; DefaultInstall=$false; CustomInstall=$false }
 )
 
 $shortcutCandidates = @{
-    'hwinfo' = @('hwinfo.exe','HWiNFO64.EXE')
+    'hwinfo.install' = @('hwinfo.exe','HWiNFO64.EXE')
     'cpu-z.portable' = @('cpuz.exe','CPU-Z.exe')
     'gpu-z' = @('GPU-Z.exe','gpuz.exe')
     'prime95' = @('prime95.exe')
@@ -75,9 +75,14 @@ function Load-InstallerState {
             return (New-DefaultState)
         }
 
-        $state = $raw | ConvertFrom-Json -AsHashtable
-        if (-not $state) {
+        $parsedState = $raw | ConvertFrom-Json
+        if (-not $parsedState) {
             return (New-DefaultState)
+        }
+        # ConvertFrom-Json -AsHashtable is unavailable in Windows PowerShell 5.1.
+        $state = @{}
+        foreach ($property in $parsedState.PSObject.Properties) {
+            $state[$property.Name] = $property.Value
         }
 
         if (-not $state.ContainsKey('Version')) { $state['Version'] = $scriptVersion }
@@ -149,7 +154,7 @@ function Get-ShortcutDisplayName {
 
     switch ($PackageName) {
         'cpu-z.portable' { return 'CPU-Z' }
-        'hwinfo' { return 'HWiNFO' }
+        'hwinfo.install' { return 'HWiNFO' }
         'gpu-z' { return 'GPU-Z' }
         'prime95' { return 'Prime95' }
         'cinebench' { return 'Cinebench' }
@@ -379,7 +384,15 @@ function Get-ChocoInstalledPackageMap {
     }
 
     try {
-        $output = choco list --local-only --limit-output 2>$null
+        $chocoVersion = choco --version
+        if ($LASTEXITCODE -ne 0) { throw 'Could not determine Chocolatey version.' }
+        # Chocolatey 2+ lists local packages by default and removed --local-only.
+        $listArguments = @('list', '--limit-output')
+        if ([version]($chocoVersion | Select-Object -Last 1) -lt [version]'2.0') {
+            $listArguments += '--local-only'
+        }
+        $output = choco @listArguments 2>$null
+        if ($LASTEXITCODE -ne 0) { throw 'Chocolatey installed-package query failed.' }
         foreach ($line in $output) {
             if ($line -match '^([^|]+)\|') {
                 $name = $matches[1].Trim().ToLowerInvariant()
@@ -389,7 +402,7 @@ function Get-ChocoInstalledPackageMap {
             }
         }
     } catch {
-        # If Chocolatey query fails, return empty map and keep script running.
+        Write-Warning "Could not detect Chocolatey-installed tools: $_"
     }
 
     return $packageMap
@@ -601,6 +614,17 @@ function Show-SelectionMenu {
     }
 }
 
+function Assert-ChocolateySuccess {
+    param([int]$ExitCode, [string]$Action)
+
+    if ($ExitCode -notin @(0, 1641, 3010)) {
+        throw "Chocolatey failed while ${Action} (exit code $ExitCode)."
+    }
+    if ($ExitCode -in @(1641, 3010)) {
+        Write-Warning 'Chocolatey reports that a restart is required.'
+    }
+}
+
 function Invoke-PackageInstall {
     param([hashtable]$Package)
 
@@ -611,8 +635,10 @@ function Invoke-PackageInstall {
         }
     }
 
-    Write-Host "Installing $($Package.Name)..." -ForegroundColor Cyan
-    choco install $Package.Name -y --no-progress | Out-Host
+    Write-Host "Installing or updating $($Package.Name) to the latest available Chocolatey version..." -ForegroundColor Cyan
+    # Upgrade also installs missing packages; no --version pin keeps future releases available.
+    choco upgrade $Package.Name -y --no-progress | Out-Host
+    Assert-ChocolateySuccess -ExitCode $LASTEXITCODE -Action "installing/updating $($Package.Name)"
     Create-DesktopShortcutForPackage -PackageName $Package.Name
     Write-Host ''
 }
@@ -702,6 +728,7 @@ function Invoke-UpdateAllInstalled {
         Write-Host ''
         Write-Host 'Updating Chocolatey-managed tools...' -ForegroundColor Cyan
         choco upgrade @chocoTargets -y --no-progress | Out-Host
+        Assert-ChocolateySuccess -ExitCode $LASTEXITCODE -Action 'updating installed tools'
     }
 
     if ($customTargets.Count -gt 0) {

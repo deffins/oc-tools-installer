@@ -19,20 +19,23 @@ This tool provides a one-command installation solution for 11 essential overcloc
 
 ### Monitoring & Diagnostics
 - **HWiNFO** v8.30 - Comprehensive hardware monitoring and diagnostics
-- **CPU-Z** v2.17 - Detailed CPU information and monitoring
-- **GPU-Z** v2.68 - Graphics card specifications and monitoring
-- **AIDA64 Extreme** - Professional system info & benchmarks (30-day trial)
+- **CPU-Z** v3.01 (Chocolatey 3.1.0) - Detailed CPU information and monitoring
+- **GPU-Z** v2.70.0 - Graphics card specifications and monitoring
+- **AIDA64 Extreme** v8.40.5000 - Professional system info & benchmarks (30-day trial)
 
 ### Stress Testing & Benchmarks
 - **Prime95** v30.19 - Industry standard CPU stress testing
-- **OCCT** v13.1.6 - CPU/GPU/RAM stability testing
+- **OCCT** Chocolatey v16.1.11.99 - CPU/GPU/RAM stability testing
 - **FurMark** v1.38.1 - Intensive GPU stress test
-- **Cinebench 2024** v2024.1.0 - CPU rendering benchmark
+- **Cinebench 2026** v2026.1.3 - CPU/GPU rendering benchmark
 - **Cinebench R23** v23.200 - CPU rendering benchmark (custom install)
 - **TestMem5** v0.13.1 - RAM stability and overclocking testing (custom install)
 
 ### Storage Benchmarks
-- **CrystalDiskMark** - SSD/HDD read/write speed benchmarks
+- **CrystalDiskMark** v9.0.0 - SSD/HDD read/write speed benchmarks
+
+Versions verified 2026-10-17; see `docs/version-sources.md` for availability limits.
+Chocolatey installs/upgrades are unpinned. HWiNFO uses `hwinfo.install` directly.
 
 ## Technical Implementation
 
@@ -168,6 +171,6 @@ Created with Claude AI (Anthropic)
 
 ---
 
-**Last Updated**: February 28, 2026
-**Version**: 1.1
+**Last Updated**: October 17, 2026
+**Version**: 2.1.0
 **License**: Open source - use responsibly

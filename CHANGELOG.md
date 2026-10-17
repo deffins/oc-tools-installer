@@ -2,6 +2,24 @@
 
 All notable changes to this project are documented in this file.
 
+## [2.1.0] - 2026-10-17
+
+### Changed
+- Refreshed the website's verified versions: CPU-Z 3.01 (Chocolatey 3.1.0),
+  GPU-Z 2.70.0, AIDA64 Extreme 8.40.5000, OCCT package 16.1.11.99,
+  Cinebench 2026.1.3, and CrystalDiskMark 9.0.0.
+- Install now uses unpinned Chocolatey upgrade, which installs missing tools and
+  updates existing ones to the latest version available from configured sources.
+- Manage HWiNFO through `hwinfo.install` directly, avoiding the older `hwinfo`
+  metapackage. Existing installs already have this dependency and remain detectable.
+- Documented package-source limitations and retained the verified TestMem5 0.13.1,
+  Cinebench R23 23.200, Prime95 30.19 build 20, and classic FurMark 1.38.1.
+
+### Fixed
+- Detect installed tools with both Chocolatey 1.x and 2.x (2.x removed `--local-only`).
+- Report failed Chocolatey installs/upgrades instead of announcing success.
+- Load saved state on Windows PowerShell 5.1 without `ConvertFrom-Json -AsHashtable`.
+
 ## [2026-02-28]
 
 ### Added
