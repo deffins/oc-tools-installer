@@ -23,13 +23,24 @@ function Assert-True {
 $script:chocoCalls = New-Object System.Collections.ArrayList
 $script:mockVersion = '2.6.0'
 $script:mockExitCode = 0
+$script:mockLegacyOCCT = $false
 function choco {
     [void]$script:chocoCalls.Add(@($args))
     $global:LASTEXITCODE = $script:mockExitCode
     if ($args[0] -eq '--version') { return $script:mockVersion }
-    if ($args[0] -eq 'list') { return @('hwinfo.install|8.30.0', 'cpu-z.portable|3.1.0') }
+    if ($args[0] -eq 'list') {
+        'hwinfo.install|8.30.0', 'cpu-z.portable|3.1.0'
+        if ($script:mockLegacyOCCT) { 'occt|16.1.11.99' }
+    }
+}
+$script:winGetCalls = New-Object System.Collections.ArrayList
+$script:mockWinGetExitCode = 0
+function winget {
+    [void]$script:winGetCalls.Add(@($args))
+    $global:LASTEXITCODE = $script:mockWinGetExitCode
 }
 function Create-DesktopShortcutForPackage { param($PackageName) }
+function Remove-DesktopShortcutForPackage { param($PackageName) }
 function Read-Host { param($Prompt) return 'YES' }
 $script:customInstallCount = 0
 function Install-TestMem5 { $script:customInstallCount++ }
@@ -56,31 +67,54 @@ $installCall = $script:chocoCalls[0]
 Assert-True ($installCall[0] -eq 'upgrade' -and $installCall[1] -eq 'cpu-z.portable') 'Install must also upgrade an existing package'
 Assert-True (-not (($installCall -join ' ') -match '--version')) 'Install unexpectedly pins a version'
 
-# Update only installed managed tools, and keep custom installs out of Chocolatey.
+# Update only installed managed tools, using the provider for each tool.
+$script:chocoCalls.Clear()
+$script:winGetCalls.Clear()
+$occt = $packages | Where-Object { $_.Name -eq 'occt' }
+Refresh-PackageInstallStatus -PackageList @($occt) -Quiet
+Assert-True ($occt.Installed -and $occt.WinGetInstalled -and -not $occt.ChocoInstalled) 'WinGet OCCT was not detected'
 $script:chocoCalls.Clear()
 Invoke-UpdateAllInstalled -PackageList @(
     @{ Name='hwinfo.install'; Installed=$true; CustomInstall=$false },
     @{ Name='cinebench'; Installed=$true; CustomInstall=$false },
     @{ Name='gpu-z'; Installed=$false; CustomInstall=$false },
-    @{ Name='testmem5'; Installed=$true; CustomInstall=$true }
+    @{ Name='testmem5'; Installed=$true; CustomInstall=$true },
+    $occt
 )
-$updateCall = $script:chocoCalls[0]
-Assert-True ($updateCall[0] -eq 'upgrade' -and $updateCall -contains 'hwinfo.install' -and $updateCall -contains 'cinebench') 'Update omitted installed tools'
-Assert-True (-not ($updateCall -contains 'gpu-z') -and -not ($updateCall -contains 'testmem5')) 'Update included unmanaged targets'
+Assert-True ($script:chocoCalls.Count -eq 2) 'Update used Chocolatey for an unexpected tool'
+Assert-True (($script:chocoCalls[0] -join ' ') -eq 'upgrade hwinfo.install -y --no-progress') 'Update omitted HWiNFO'
+Assert-True (($script:chocoCalls[1] -join ' ') -eq 'upgrade cinebench -y --no-progress') 'Update omitted Cinebench'
 Assert-True ($script:customInstallCount -eq 1) 'Custom update route failed'
+$winGetInstall = $script:winGetCalls[1]
+Assert-True ($winGetInstall[0] -eq 'install' -and $winGetInstall -contains 'OCBase.OCCT.Personal' -and $winGetInstall -contains '--exact') 'OCCT update did not use the precise WinGet package'
+Assert-True (-not ($winGetInstall -contains '--ignore-security-hash')) 'OCCT installation bypassed checksum validation'
 
-foreach ($operation in @('install', 'update')) {
-    $script:mockExitCode = 1
-    $failed = $false
-    try {
-        if ($operation -eq 'install') {
-            Invoke-PackageInstall -Package @{ Name='cpu-z.portable'; CustomInstall=$false }
-        } else {
-            Invoke-UpdateAllInstalled -PackageList @(@{ Name='cinebench'; Installed=$true; CustomInstall=$false })
-        }
-    } catch { $failed = $_.Exception.Message -match 'Chocolatey failed' }
-    Assert-True $failed "Failed $operation was reported as success"
-}
+$script:mockWinGetExitCode = 0x8A15002B
+Invoke-PackageInstall -Package $occt # Already current.
+$script:mockWinGetExitCode = 0
+Invoke-PackageUninstall -Package $occt
+Assert-True ($script:winGetCalls[$script:winGetCalls.Count - 1][0] -eq 'uninstall') 'OCCT removal did not use WinGet'
+
+# A failed WinGet install must leave the previous OCCT intact and let the next tool run.
+$script:mockWinGetExitCode = 0x8A150014
+$script:mockLegacyOCCT = $true
+Refresh-PackageInstallStatus -PackageList @($occt) -Quiet
+Assert-True ($occt.Installed -and $occt.ChocoInstalled -and -not $occt.WinGetInstalled) 'Legacy OCCT was not detected'
+$script:chocoCalls.Clear()
+$script:mockWinGetExitCode = 1
+$batchOutput = Invoke-InstallSelected -SelectedPackages @($occt, $hwinfo) 6>&1 | Out-String
+Assert-True ($script:chocoCalls.Count -eq 1 -and $script:chocoCalls[0][1] -eq 'hwinfo.install') 'OCCT failure removed the previous version or halted the batch'
+Assert-True ($batchOutput -match 'Completed with errors: OCCT' -and $batchOutput -notmatch 'Completed successfully') 'OCCT failure was reported as success'
+
+# A successful WinGet install replaces the legacy package.
+$script:chocoCalls.Clear()
+$script:mockWinGetExitCode = 0
+Invoke-PackageInstall -Package $occt
+Assert-True (($script:chocoCalls[0] -join ' ') -eq 'uninstall occt -y --no-progress') 'Legacy OCCT was not removed after migration'
+
+$script:mockExitCode = 1
+$batchOutput = Invoke-UpdateAllInstalled -PackageList @($hwinfo) 6>&1 | Out-String
+Assert-True ($batchOutput -match 'Chocolatey failed' -and $batchOutput -match 'Completed with errors: HWiNFO') 'Failed Chocolatey update was reported as success'
 Assert-ChocolateySuccess -ExitCode 3010 -Action 'testing reboot code'
 $script:mockExitCode = 0
 

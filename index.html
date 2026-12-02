@@ -207,7 +207,7 @@
             <h2>Par šo skriptu</h2>
             <p>Šis skripts ir labu nodomu vadīts - izveidots, lai optimizētu darbu, palīdzot citiem labot, testēt, diagnosticēt, overklokot un konfigurēt savus datorus pēc labākās sirdsapziņas.</p>
 
-            <p style="margin-top: 15px;">Skripts instalē <strong>Chocolatey</strong> (ja tas vēl nav instalēts), ar kura palīdzību tiek uzstādītas Chocolatey repozitorijā pieejamās aplikācijas. Daži rīki tiek instalēti manuāli no citiem avotiem (norādīts zemāk sarakstā).</p>
+            <p style="margin-top: 15px;">Skripts izmanto <strong>WinGet</strong> OCCT instalēšanai. Pārējiem rīkiem tas izmanto <strong>Chocolatey</strong>, ko vajadzības gadījumā uzstāda automātiski, un tiešās lejupielādes.</p>
 
             <div class="warning" style="margin-top: 20px;">
                 <strong>⚠️ Atbildība</strong><br>
@@ -247,7 +247,7 @@
         <div class="install-box">
             <h2>Kas tiek instalēts?</h2>
             <p>Interaktīvā izvēlnē var izvēlēties no 11 būtiskiem rīkiem:</p>
-            <p style="margin-top: 10px; font-size: 0.9em; opacity: 0.8;">Versijas pārbaudītas 17.10.2026. Chocolatey rīkiem tiek instalēta jaunākā repozitorijā pieejamā stabilā pakotne; tā var atpalikt no ražotāja izlaiduma. Atkārtota instalēšana atjaunina izvēlētos rīkus; galvenās izvēlnes 3. darbība atjaunina visus jau instalētos rīkus.</p>
+            <p style="margin-top: 10px; font-size: 0.9em; opacity: 0.8;">Versijas pārbaudītas 02.12.2026. WinGet un Chocolatey rīkiem tiek izmantota repozitorijā pieejamā versija. Izvēloties instalēt jau uzstādītu rīku, skripts to atjaunina. Galvenās izvēlnes 3. darbība atjaunina visus atrastos rīkus.</p>
 
             <h3 style="color: #4af; margin-top: 20px; font-size: 1.1em;">Monitoring & Diagnostics</h3>
             <ul class="tools-list">
@@ -257,7 +257,7 @@
                 <li><strong>CPU-Z</strong> v3.01 (Chocolatey 3.1.0) - Detalizēta CPU informācija un monitorēšana<br>
                     <span style="font-size: 0.85em; opacity: 0.7;">📦 Avots: Chocolatey (Portable) - <a href="https://www.cpuid.com/" style="color: #4af;">CPUID</a></span>
                 </li>
-                <li><strong>GPU-Z</strong> v2.70.0 - Videokartes specifikācijas un monitorēšana<br>
+                <li><strong>GPU-Z</strong> v2.72.0 - Videokartes specifikācijas un monitorēšana<br>
                     <span style="font-size: 0.85em; opacity: 0.7;">📦 Avots: Chocolatey (Portable) - <a href="https://www.techpowerup.com/gpuz/" style="color: #4af;">TechPowerUp</a></span>
                 </li>
                 <li><strong>AIDA64 Extreme</strong> v8.40.5000 - Profesionāla sistēmas informācija & benchmarki (30 dienu izmēģinājums)<br>
@@ -270,8 +270,8 @@
                 <li><strong>Prime95</strong> v30.19 build 20 - Nozares standarta CPU stress tests<br>
                     <span style="font-size: 0.85em; opacity: 0.7;">📦 Avots: Chocolatey (Installer) - <a href="https://www.mersenne.org/" style="color: #4af;">GIMPS</a></span>
                 </li>
-                <li><strong>OCCT</strong> Chocolatey v16.1.11.99 - CPU/GPU/RAM stabilitātes testēšana<br>
-                    <span style="font-size: 0.85em; opacity: 0.7;">📦 Avots: Chocolatey (Installer) - <a href="https://www.ocbase.com/" style="color: #4af;">OCCT</a></span>
+                <li><strong>OCCT Personal</strong> v17.2.5 - CPU/GPU/RAM stabilitātes testēšana<br>
+                    <span style="font-size: 0.85em; opacity: 0.7;">📦 Avots: WinGet (Portable, x64). Nepieciešams Windows App Installer. <a href="https://www.ocbase.com/occt-personal-use" style="color: #4af;">OCBASE</a></span>
                 </li>
                 <li><strong>FurMark</strong> v1.38.1 (klasiskā versija) - Intensīvs GPU stress tests<br>
                     <span style="font-size: 0.85em; opacity: 0.7;">📦 Avots: Chocolatey (Installer) - <a href="https://geeks3d.com/furmark/" style="color: #4af;">Geeks3D</a></span>
@@ -296,7 +296,7 @@
 
             <p style="margin-top: 20px; font-size: 0.9em; opacity: 0.8;">
                 <strong>Leģenda:</strong><br>
-                📦 = Instalēts caur Chocolatey | 🔧 = Manuāla instalācija (tiešā lejupielāde)<br>
+                📦 = Instalēts caur Chocolatey vai WinGet | 🔧 = Tiešā lejupielāde<br>
                 (Installer) = Instalācijas programma | (Portable/ZIP) = Pārnēsājama/arhīva versija
             </p>
         </div>
@@ -312,7 +312,7 @@
                 <div class="feature">
                     <div class="feature-icon">⚡</div>
                     <strong>Fast Setup</strong>
-                    <p>Automated installation via Chocolatey</p>
+                    <p>Automated installation from package repositories and vendor downloads</p>
                 </div>
                 <div class="feature">
                     <div class="feature-icon">✅</div>
@@ -341,7 +341,7 @@
 
         <div class="install-box">
             <h2>Jaunumi un Changelog</h2>
-            <p><strong>17.10.2026 — v2.1.0:</strong> atjaunināts versiju saraksts, Cinebench 2026, atkārtota instalēšana ar atjaunināšanu un Chocolatey 2.x saderības labojumi. Iepriekšējās 28.02.2026 izvēlnes izmaiņas aprakstītas rakstā zemāk.</p>
+            <p><strong>02.12.2026 — v2.1.1.</strong> OCCT tagad instalējas caur WinGet ar SHA-256 pārbaudi. Ja kādu rīku neizdodas uzstādīt, skripts turpina ar pārējiem izvēlētajiem rīkiem un beigās uzrāda kļūdas.</p>
             <div class="update-links">
                 <a class="update-link" href="https://fons.lv/oc-tools/updates/2026-02-28-menu-and-status-scan.html" target="_blank" rel="noopener noreferrer">
                     📝 Raksts: kas tieši izmainīts

@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented in this file.
 
+## [2.1.1] - 2026-12-02
+
+- Install and update OCCT Personal through WinGet, which verifies the SHA-256
+  for the versioned download from OCBASE. Existing Chocolatey installations
+  can be migrated or removed from the menu.
+- Continue with the remaining tools after an individual installation, update,
+  or removal fails. Show the failed tools before returning to the main menu.
+- Refresh the published package versions, including GPU-Z 2.72.0.
+
 ## [2.1.0] - 2026-10-17
 
 ### Changed

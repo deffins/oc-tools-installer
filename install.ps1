@@ -6,7 +6,7 @@
 # - Detect previous runs on this computer via state file
 
 $ErrorActionPreference = 'Stop'
-$scriptVersion = '2.1.0'
+$scriptVersion = '2.1.1'
 
 # Check if running as Administrator
 if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole] 'Administrator')) {
@@ -27,7 +27,7 @@ $packages = @(
     @{ Name='gpu-z'; DisplayName='GPU-Z'; Description='Graphics card information'; DefaultInstall=$false; CustomInstall=$false },
     @{ Name='aida64-extreme'; DisplayName='AIDA64 Extreme'; Description='System info & benchmarks (30-day trial)'; DefaultInstall=$false; CustomInstall=$false },
     @{ Name='prime95'; DisplayName='Prime95'; Description='CPU stress testing'; DefaultInstall=$false; CustomInstall=$false },
-    @{ Name='occt'; DisplayName='OCCT'; Description='CPU/GPU/RAM stability testing'; DefaultInstall=$false; CustomInstall=$false },
+    @{ Name='occt'; DisplayName='OCCT'; Description='CPU/GPU/RAM stability testing (WinGet)'; DefaultInstall=$false; CustomInstall=$false; WinGetId='OCBase.OCCT.Personal' },
     @{ Name='furmark'; DisplayName='FurMark'; Description='GPU stress test & burn-in'; DefaultInstall=$false; CustomInstall=$false },
     @{ Name='cinebench'; DisplayName='Cinebench'; Description='CPU/GPU rendering benchmark (latest Chocolatey release)'; DefaultInstall=$false; CustomInstall=$false },
     @{ Name='cinebench-r23'; DisplayName='Cinebench R23'; Description='CPU rendering benchmark (custom install)'; DefaultInstall=$false; CustomInstall=$true },
@@ -42,7 +42,6 @@ $shortcutCandidates = @{
     'prime95' = @('prime95.exe')
     'cinebench' = @('Cinebench.exe')
     'crystaldiskmark.portable' = @('CrystalDiskMark.exe','diskmark32.exe','diskmark64.exe')
-    'occt' = @('occt.exe')
     'furmark' = @('FurMark.exe','FurMark64.exe')
 }
 
@@ -172,31 +171,32 @@ function Create-DesktopShortcutForPackage {
     $displayName = Get-ShortcutDisplayName $PackageName
     $shortcutPath = Join-Path $desktopPath "$displayName.lnk"
 
-    if (-not $shortcutCandidates.ContainsKey($PackageName)) {
+    if ($PackageName -eq 'occt') {
+        $pathsToCheck = @(
+            (Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links\OCCT.exe'),
+            (Join-Path $env:ProgramFiles 'WinGet\Links\OCCT.exe')
+        )
+    } elseif ($shortcutCandidates.ContainsKey($PackageName)) {
+        $pathsToCheck = foreach ($candidate in $shortcutCandidates[$PackageName]) {
+            Join-Path 'C:\ProgramData\chocolatey\bin' $candidate
+            Join-Path "C:\ProgramData\chocolatey\lib\$PackageName\tools" $candidate
+            Join-Path (Join-Path $env:ProgramFiles $displayName) $candidate
+            Join-Path (Join-Path ${env:ProgramFiles(x86)} $displayName) $candidate
+        }
+    } else {
         return
     }
 
-    $candidates = @($shortcutCandidates[$PackageName])
-
-    foreach ($candidate in $candidates) {
-        $pathsToCheck = @(
-            (Join-Path 'C:\ProgramData\chocolatey\bin' $candidate),
-            (Join-Path (Join-Path 'C:\ProgramData\chocolatey\lib' $PackageName) (Join-Path 'tools' $candidate)),
-            (Join-Path (Join-Path $env:ProgramFiles $displayName) $candidate),
-            (Join-Path (Join-Path ${env:ProgramFiles(x86)} $displayName) $candidate)
-        )
-
-        foreach ($path in $pathsToCheck) {
-            if (Test-Path $path) {
-                $shell = New-Object -ComObject WScript.Shell
-                $shortcut = $shell.CreateShortcut($shortcutPath)
-                $shortcut.TargetPath = $path
-                $shortcut.WorkingDirectory = Split-Path $path
-                $shortcut.Description = "$displayName - created by OC tools manager"
-                $shortcut.Save()
-                Write-Host "  Desktop shortcut created: $shortcutPath" -ForegroundColor Green
-                return
-            }
+    foreach ($path in $pathsToCheck) {
+        if (Test-Path -LiteralPath $path -PathType Leaf) {
+            $shell = New-Object -ComObject WScript.Shell
+            $shortcut = $shell.CreateShortcut($shortcutPath)
+            $shortcut.TargetPath = $path
+            $shortcut.WorkingDirectory = Split-Path $path
+            $shortcut.Description = "$displayName - created by OC tools manager"
+            $shortcut.Save()
+            Write-Host "  Desktop shortcut created: $shortcutPath" -ForegroundColor Green
+            return
         }
     }
 
@@ -248,6 +248,7 @@ function Install-TestMem5 {
 
         Write-Host '  Extracting TestMem5...' -ForegroundColor Yellow
         & 7z x "$downloadFile" "-o$installPath" -y | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "7-Zip extraction failed (exit code $LASTEXITCODE)." }
 
         $desktopPath = [Environment]::GetFolderPath('Desktop')
         $exePath = Join-Path $installPath 'TM5.exe'
@@ -264,12 +265,11 @@ function Install-TestMem5 {
             Write-Host "  TestMem5 installed: $installPath" -ForegroundColor Green
             Write-Host '  Desktop shortcut created.' -ForegroundColor Green
         } else {
-            Write-Host '  Warning: TM5.exe not found after extraction.' -ForegroundColor Yellow
+            throw 'TM5.exe not found after extraction.'
         }
 
+    } finally {
         Remove-Item $downloadFile -Force -ErrorAction SilentlyContinue
-    } catch {
-        Write-Host "  Error installing TestMem5: $_" -ForegroundColor Red
     }
 
     Write-Host ''
@@ -296,7 +296,7 @@ function Uninstall-TestMem5 {
             Write-Host '  TestMem5 folder not found (already removed).' -ForegroundColor Yellow
         }
     } catch {
-        Write-Host "  Error uninstalling TestMem5: $_" -ForegroundColor Red
+        throw "Error uninstalling TestMem5: $_"
     }
 
     Write-Host ''
@@ -322,6 +322,7 @@ function Install-CinebenchR23 {
 
         Write-Host '  Extracting Cinebench R23...' -ForegroundColor Yellow
         & 7z x "$downloadFile" "-o$installPath" -y | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "7-Zip extraction failed (exit code $LASTEXITCODE)." }
 
         $desktopPath = [Environment]::GetFolderPath('Desktop')
         $exePath = Join-Path $installPath 'Cinebench.exe'
@@ -338,12 +339,11 @@ function Install-CinebenchR23 {
             Write-Host "  Cinebench R23 installed: $installPath" -ForegroundColor Green
             Write-Host '  Desktop shortcut created.' -ForegroundColor Green
         } else {
-            Write-Host '  Warning: Cinebench.exe not found after extraction.' -ForegroundColor Yellow
+            throw 'Cinebench.exe not found after extraction.'
         }
 
+    } finally {
         Remove-Item $downloadFile -Force -ErrorAction SilentlyContinue
-    } catch {
-        Write-Host "  Error installing Cinebench R23: $_" -ForegroundColor Red
     }
 
     Write-Host ''
@@ -370,7 +370,7 @@ function Uninstall-CinebenchR23 {
             Write-Host '  Cinebench R23 folder not found (already removed).' -ForegroundColor Yellow
         }
     } catch {
-        Write-Host "  Error uninstalling Cinebench R23: $_" -ForegroundColor Red
+        throw "Error uninstalling Cinebench R23: $_"
     }
 
     Write-Host ''
@@ -406,6 +406,21 @@ function Get-ChocoInstalledPackageMap {
     }
 
     return $packageMap
+}
+
+function Test-WinGetPackageInstalled {
+    param([string]$PackageId)
+
+    if (-not (Get-Command winget -ErrorAction SilentlyContinue)) { return $false }
+
+    $PSNativeCommandUseErrorActionPreference = $false
+    winget list --id $PackageId --exact --source winget --accept-source-agreements --disable-interactivity *> $null
+    $exitCode = $LASTEXITCODE
+    if ($exitCode -eq 0) { return $true }
+    if ($exitCode -ne 0x8A150014) { # APPINSTALLER_CLI_ERROR_NO_APPLICATIONS_FOUND
+        Write-Warning "Could not detect $PackageId with WinGet (exit code $exitCode)."
+    }
+    return $false
 }
 
 function Test-CustomPackageInstalled {
@@ -452,13 +467,17 @@ function Refresh-PackageInstallStatus {
 
     for ($i = 0; $i -lt $total; $i++) {
         $pkg = $PackageList[$i]
-        $checkMethod = if ($pkg.CustomInstall) { 'Checking local custom files' } else { 'Matching against cached Chocolatey list' }
+        $checkMethod = if ($pkg.WinGetId) { 'Checking WinGet and Chocolatey' } elseif ($pkg.CustomInstall) { 'Checking local custom files' } else { 'Matching against cached Chocolatey list' }
         $statusText = "[$($i + 1)/$total] $($pkg.DisplayName) - $checkMethod"
         $percent = [int]((($i + 1) / $total) * 100)
 
         Write-Progress -Id 1 -Activity 'Scanning installed tools' -Status $statusText -PercentComplete $percent
 
-        if ($pkg.CustomInstall) {
+        if ($pkg.WinGetId) {
+            $pkg['WinGetInstalled'] = Test-WinGetPackageInstalled -PackageId $pkg.WinGetId
+            $pkg['ChocoInstalled'] = $installedChocoPackages.ContainsKey($pkg.Name)
+            $pkg['Installed'] = $pkg.WinGetInstalled -or $pkg.ChocoInstalled
+        } elseif ($pkg.CustomInstall) {
             $pkg['Installed'] = Test-CustomPackageInstalled -PackageName $pkg.Name
         } else {
             $pkg['Installed'] = $installedChocoPackages.ContainsKey($pkg.Name.ToLowerInvariant())
@@ -625,8 +644,41 @@ function Assert-ChocolateySuccess {
     }
 }
 
+function Invoke-WinGetPackageAction {
+    param([string]$Action, [hashtable]$Package)
+
+    if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+        throw 'WinGet was not found. Install or update App Installer from the Microsoft Store and reopen PowerShell.'
+    }
+
+    $PSNativeCommandUseErrorActionPreference = $false
+    $arguments = @($Action, '--id', $Package.WinGetId, '--exact', '--source', 'winget', '--accept-source-agreements', '--disable-interactivity')
+    if ($Action -eq 'install') { $arguments += '--accept-package-agreements' }
+
+    Write-Host "Running WinGet $Action for $($Package.DisplayName)..." -ForegroundColor Cyan
+    winget @arguments | Out-Host
+    $exitCode = $LASTEXITCODE
+    if ($Action -eq 'install' -and $Package.WinGetInstalled -and $exitCode -in @(0x8A15002B, 0x8A150061)) {
+        # An installed package is already current or has no applicable upgrade.
+        return
+    }
+    if ($exitCode -ne 0) {
+        throw "WinGet $Action failed for $($Package.DisplayName) (exit code $exitCode)."
+    }
+}
+
 function Invoke-PackageInstall {
     param([hashtable]$Package)
+    if ($Package.WinGetId) {
+        Invoke-WinGetPackageAction -Action 'install' -Package $Package
+        if ($Package.ChocoInstalled) {
+            Write-Host "Removing the previous Chocolatey installation of $($Package.DisplayName)..." -ForegroundColor Cyan
+            choco uninstall $Package.Name -y --no-progress | Out-Host
+            Assert-ChocolateySuccess -ExitCode $LASTEXITCODE -Action "removing legacy $($Package.Name)"
+        }
+        Create-DesktopShortcutForPackage -PackageName $Package.Name
+        return
+    }
 
     if ($Package.CustomInstall) {
         switch ($Package.Name) {
@@ -635,6 +687,7 @@ function Invoke-PackageInstall {
         }
     }
 
+    Ensure-Chocolatey
     Write-Host "Installing or updating $($Package.Name) to the latest available Chocolatey version..." -ForegroundColor Cyan
     # Upgrade also installs missing packages; no --version pin keeps future releases available.
     choco upgrade $Package.Name -y --no-progress | Out-Host
@@ -645,6 +698,13 @@ function Invoke-PackageInstall {
 
 function Invoke-PackageUninstall {
     param([hashtable]$Package)
+    if ($Package.WinGetId -and $Package.WinGetInstalled) {
+        Invoke-WinGetPackageAction -Action 'uninstall' -Package $Package
+    }
+    if ($Package.WinGetId -and -not $Package.ChocoInstalled) {
+        Remove-DesktopShortcutForPackage -PackageName $Package.Name
+        return
+    }
 
     if ($Package.CustomInstall) {
         switch ($Package.Name) {
@@ -654,14 +714,33 @@ function Invoke-PackageUninstall {
     }
 
     if (-not (Get-Command choco -ErrorAction SilentlyContinue)) {
-        Write-Host "Cannot uninstall $($Package.Name): Chocolatey not found." -ForegroundColor Yellow
-        return
+        throw "Cannot uninstall $($Package.Name): Chocolatey not found."
     }
 
     Write-Host "Uninstalling $($Package.Name)..." -ForegroundColor Cyan
     choco uninstall $Package.Name -y --no-progress | Out-Host
+    Assert-ChocolateySuccess -ExitCode $LASTEXITCODE -Action "uninstalling $($Package.Name)"
     Remove-DesktopShortcutForPackage -PackageName $Package.Name
     Write-Host ''
+}
+
+function Invoke-PackageBatch {
+    param([array]$Packages, [switch]$Remove)
+
+    $failures = foreach ($pkg in $Packages) {
+        try {
+            if ($Remove) { Invoke-PackageUninstall -Package $pkg }
+            else { Invoke-PackageInstall -Package $pkg }
+        } catch {
+            Write-Host "  $($pkg.DisplayName): $($_.Exception.Message)" -ForegroundColor Red
+            $pkg.DisplayName
+        }
+    }
+    if ($failures) {
+        Write-Host "Completed with errors: $($failures -join ', ')." -ForegroundColor Yellow
+    } else {
+        Write-Host 'Completed successfully.' -ForegroundColor Green
+    }
 }
 
 function Invoke-InstallSelected {
@@ -672,17 +751,11 @@ function Invoke-InstallSelected {
         return
     }
 
-    Ensure-Chocolatey
-
     Write-Host ''
     Write-Host 'Starting installation...' -ForegroundColor Yellow
     Write-Host ''
 
-    foreach ($pkg in $SelectedPackages) {
-        Invoke-PackageInstall -Package $pkg
-    }
-
-    Write-Host 'Installation complete.' -ForegroundColor Green
+    Invoke-PackageBatch -Packages $SelectedPackages
 }
 
 function Invoke-UninstallSelected {
@@ -697,11 +770,7 @@ function Invoke-UninstallSelected {
     Write-Host 'Starting removal...' -ForegroundColor Yellow
     Write-Host ''
 
-    foreach ($pkg in $SelectedPackages) {
-        Invoke-PackageUninstall -Package $pkg
-    }
-
-    Write-Host 'Removal complete.' -ForegroundColor Green
+    Invoke-PackageBatch -Packages $SelectedPackages -Remove
 }
 
 function Invoke-UpdateAllInstalled {
@@ -720,26 +789,7 @@ function Invoke-UpdateAllInstalled {
         return
     }
 
-    $chocoTargets = @($installedPackages | Where-Object { -not $_.CustomInstall } | ForEach-Object { $_.Name })
-    $customTargets = @($installedPackages | Where-Object { $_.CustomInstall })
-
-    if ($chocoTargets.Count -gt 0) {
-        Ensure-Chocolatey
-        Write-Host ''
-        Write-Host 'Updating Chocolatey-managed tools...' -ForegroundColor Cyan
-        choco upgrade @chocoTargets -y --no-progress | Out-Host
-        Assert-ChocolateySuccess -ExitCode $LASTEXITCODE -Action 'updating installed tools'
-    }
-
-    if ($customTargets.Count -gt 0) {
-        Write-Host ''
-        Write-Host 'Reinstalling custom tools to latest script-supported versions...' -ForegroundColor Cyan
-        foreach ($pkg in $customTargets) {
-            Invoke-PackageInstall -Package $pkg
-        }
-    }
-
-    Write-Host 'Update-all complete.' -ForegroundColor Green
+    Invoke-PackageBatch -Packages $installedPackages
 }
 
 function Update-StateAfterAction {

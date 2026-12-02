@@ -22,17 +22,22 @@ This script provides an interactive menu to install, update, or remove 11 tools:
 
 Chocolatey-managed tools use the latest stable package available from the configured
 Chocolatey sources, without version pins. Selecting Install also upgrades an existing
-package. Main menu option **3** updates all detected installed tools.
-Cinebench R23 and TestMem5 use fixed official downloads; updating them reinstalls
-the script-supported version. Package availability may lag behind vendor releases.
+package. Main menu option **3** updates all detected installed tools. If a tool
+fails, the script continues with the remaining tools and lists the failures.
+Cinebench R23 and TestMem5 use fixed official downloads that are reapplied on update.
+Package availability may lag behind vendor releases.
 
-See [verified versions and sources](docs/version-sources.md) (2026-10-17).
+OCCT Personal uses WinGet (`OCBase.OCCT.Personal`, x64). If the older Chocolatey
+package is installed, the script removes it after WinGet successfully installs
+OCCT. The remove menu can also remove the older package directly.
+
+See [verified versions and sources](docs/version-sources.md) (2026-12-02).
 
 ## Features
 
 - Interactive menu with arrow key navigation
 - Select which tools to install
-- Automatic Chocolatey installation if not present
+- Automatic Chocolatey installation when a selected tool requires it
 - Clean, user-friendly interface
 
 ## Manual Installation
@@ -56,6 +61,7 @@ notepad install.ps1
 - PowerShell 5.1 or later
 - Administrator privileges
 - Internet connection
+- Windows App Installer (WinGet) for OCCT Personal
 
 ## How to Use
 
